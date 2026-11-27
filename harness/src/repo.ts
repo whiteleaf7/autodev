@@ -41,10 +41,11 @@ function cached(read: (path: string) => string | null): (path: string) => string
 
 const baseFiles = (listed: string): string[] => listed.split("\0").filter(Boolean);
 
-// ゲートが基点と比べるのは、テスト・package.json・tsconfig・lint と整形の設定。1 つずつ git show すると、1000 件近くで 10 秒近くかかるので、
-// 最初の 1 回で、まとめて git cat-file --batch で読む。それ以外は、必要になったとき 1 つずつ読む
+// ゲートが基点と比べるのは、テスト・package.json・tsconfig・lint と整形の設定・決定記録・CI とフック・ゲートと流れと devboard の設定・workspace。
+// git を 1 回起こすのに 100 ms ほどかかる環境があり、1 つずつ git show すると、決定記録 80 件だけで 8 秒かかった（T-346）。
+// だから最初の 1 回で、まとめて git cat-file --batch で読む。それ以外は、必要になったとき 1 つずつ読む
 const PREFETCHED_FROM_BASE =
-  /(^|\/)(package\.json|tsconfig[^/]*\.json|\.oxlintrc\.json|biome\.json)$|\.test\.(ts|tsx|mts|js|mjs)$/;
+  /(^|\/)(package\.json|tsconfig[^/]*\.json|\.oxlintrc\.json|biome\.json)$|\.test\.(ts|tsx|mts|js|mjs)$|^docs\/decisions\/[^/]+\.md$|^\.github\/workflows\/|^\.githooks\/|^(\.devboard\.json|\.autodev\/[^/]+\.json|pnpm-workspace\.yaml)$/;
 
 // git cat-file --batch の出力（<ID> blob <バイト数>\n<中身>\n、または <指定> missing\n）を、指定の順に読む
 export function parseCatFileBatch(output: Buffer, specs: string[]): Map<string, string | null> {

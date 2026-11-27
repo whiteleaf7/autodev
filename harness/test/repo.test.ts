@@ -28,6 +28,8 @@ test("基点のファイルを、まとめて読んでも 1 つずつ読んで�
   writeFileSync(join(dir, "pkg", "test", "a.test.ts"), "test('あ', () => {});\n\n\n");
   writeFileSync(join(dir, "pkg", "test", "empty.test.ts"), "");
   writeFileSync(join(dir, "README.md"), "# 読み物\n");
+  mkdirSync(join(dir, "docs", "decisions"), { recursive: true });
+  writeFileSync(join(dir, "docs", "decisions", "0001-a.md"), "# 決定\n");
   git("add", "-A");
   git("commit", "-q", "-m", "feat: base");
   writeFileSync(join(dir, "pkg", "package.json"), '{"name":"変えた"}\n');
@@ -37,6 +39,7 @@ test("基点のファイルを、まとめて読んでも 1 つずつ読んで�
   assert.equal(base.read("pkg/package.json"), '{"name":"日本語"}\n', "作業ツリーの変更ではなく、基点の中身");
   assert.equal(base.read("pkg/test/a.test.ts"), "test('あ', () => {});\n\n\n");
   assert.equal(base.read("pkg/test/empty.test.ts"), "");
+  assert.equal(base.read("docs/decisions/0001-a.md"), "# 決定\n");
   assert.equal(base.read("README.md"), "# 読み物\n", "まとめて読まないものも、読める");
   assert.equal(base.read("pkg/missing.test.ts"), null);
   assert.equal(repo.read("pkg/package.json"), '{"name":"変えた"}\n', "いまの姿は作業ツリー");

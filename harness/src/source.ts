@@ -13,7 +13,21 @@ export type Scanned = {
 // 「/」が割り算ではなく正規表現の始まりになる位置か
 const REGEX_CAN_START = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(return|typeof|case|in|of|delete|void|throw|new|else|do))\s*$/;
 
+// ゲートは同じファイルを、検査ごと・基点と取り込み先ごとに何度も scan する。1 回の check でこれが 3 秒かかっていた（T-346）ので、中身ごとに覚える。
+// mutate のように中身を少しずつ変えて何度も呼ぶ使い方で膨らまないよう、上限を超えたら捨てる
+const scanned = new Map<string, Scanned>();
+const SCAN_CACHE_LIMIT = 4000;
+
 export function scan(text: string): Scanned {
+  const hit = scanned.get(text);
+  if (hit) return hit;
+  if (scanned.size >= SCAN_CACHE_LIMIT) scanned.clear();
+  const result = scanUncached(text);
+  scanned.set(text, result);
+  return result;
+}
+
+function scanUncached(text: string): Scanned {
   const code = text.split("");
   const withStrings = text.split("");
   const comments: string[] = text.split("").map((c) => (c === "\n" ? c : " "));
