@@ -26,7 +26,7 @@ test("どのテストからも届かないファイルには、空を返す", ()
   assert.deepEqual(testsReaching(repo, "pkg", "pkg/src/unused.ts"), []);
 });
 
-test("ルートのパッケージ（\".\"）でも、届くテストを見つける（接頭辞に ./ を付けると 1 件も見つからなかった）", () => {
+test('ルートのパッケージ（"."）でも、届くテストを見つける（接頭辞に ./ を付けると 1 件も見つからなかった）', () => {
   const root = memoryRepo({
     "src/a.ts": "export const a = 1;\n",
     "test/a.test.ts": 'import { a } from "../src/a.ts";\n',

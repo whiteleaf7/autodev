@@ -4,7 +4,17 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { TTL_MS, cacheFile, environmentOf, gateKey, hashFiles, lookup, parseEntries, readEntries, recordPass } from "../src/gate-cache.ts";
+import {
+  TTL_MS,
+  cacheFile,
+  environmentOf,
+  gateKey,
+  hashFiles,
+  lookup,
+  parseEntries,
+  readEntries,
+  recordPass,
+} from "../src/gate-cache.ts";
 
 const files = [
   { path: "a.ts", hash: "1" },
@@ -46,7 +56,10 @@ test("記録は、7 日で切れ、壊れていても空として読む", () => 
     { key: 1, at: now },
     "not-an-entry",
   ]);
-  assert.deepEqual(parseEntries(text, now).map((e) => e.key), ["fresh"]);
+  assert.deepEqual(
+    parseEntries(text, now).map((e) => e.key),
+    ["fresh"],
+  );
   assert.deepEqual(parseEntries("これは JSON ではない", now), []);
   assert.deepEqual(parseEntries('{"not":"an array"}', now), []);
   assert.deepEqual(parseEntries(null, now), []);
@@ -75,7 +88,11 @@ test("記録の置き場所は、git の共通のディレクトリで、worktre
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal(cacheFile(dir), null, "git のリポジトリではない");
   const git = (cwd: string, ...args: string[]) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args],
+      { cwd, encoding: "utf8" },
+    );
   const main = join(dir, "main");
   mkdirSync(main);
   git(main, "init", "-q", "-b", "main");

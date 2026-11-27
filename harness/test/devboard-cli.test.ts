@@ -65,7 +65,10 @@ test("差分に引き金が当たった教訓だけを devboard checklist で得
   assert.ok(added.ok, added.ok ? "" : added.message);
 
   const diff = (line: string) => `diff --git a/src/a.ts b/src/a.ts\n@@ -0,0 +1 @@\n+${line}\n`;
-  assert.match(lessonChecklist(diff("readline.createInterface()"), dir), /L-001 readline は Unicode.*\n {2}確かめる: LF だけで分ける/);
+  assert.match(
+    lessonChecklist(diff("readline.createInterface()"), dir),
+    /L-001 readline は Unicode.*\n {2}確かめる: LF だけで分ける/,
+  );
   assert.equal(lessonChecklist(diff("const x = 1;"), dir), "");
 
   process.env.PATH = "";

@@ -70,7 +70,8 @@ function hiddenPaths(repo: Repo, base: Tree): Problem[] {
 }
 
 const LOOSENED_WORKFLOW_MESSAGES = {
-  commitRunsSlowChecks: "commitRunsSlowChecks を false にしている（コミットのゲートが lint・型チェック・テストを回さなくなる）",
+  commitRunsSlowChecks:
+    "commitRunsSlowChecks を false にしている（コミットのゲートが lint・型チェック・テストを回さなくなる）",
   landWaitsForCi: "landWaitsForCi を false にしている（land が CI を待たずに main へマージする）",
 } as const;
 

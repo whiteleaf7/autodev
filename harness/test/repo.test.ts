@@ -18,10 +18,14 @@ test("基点のファイルを、まとめて読んでも 1 つずつ読んで�
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "autodev-repo-test-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args: string[]) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
-      cwd: dir,
-      encoding: "utf8",
-    });
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args],
+      {
+        cwd: dir,
+        encoding: "utf8",
+      },
+    );
   git("init", "-q", "-b", "main");
   mkdirSync(join(dir, "pkg", "test"), { recursive: true });
   writeFileSync(join(dir, "pkg", "package.json"), '{"name":"日本語"}\n');
@@ -49,10 +53,14 @@ test("index の姿は、作業ツリーではなくステージした中身を�
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "autodev-repo-test-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args: string[]) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
-      cwd: dir,
-      encoding: "utf8",
-    });
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args],
+      {
+        cwd: dir,
+        encoding: "utf8",
+      },
+    );
   git("init", "-q", "-b", "main");
   mkdirSync(join(dir, "test"));
   writeFileSync(join(dir, "test", "a.test.ts"), "基点\n");

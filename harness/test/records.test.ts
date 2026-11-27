@@ -50,7 +50,10 @@ test("決定記録が比べる先のどれとも同じなら devboard を呼ば�
     calls.push(files.map((f) => f.file));
     return [];
   };
-  const now = memoryRepo({ [DECISION]: "# 0001. 一つめ\n", "src/a.ts": "export {}\n" }, { [DECISION]: "# 0001. 一つめ\n" });
+  const now = memoryRepo(
+    { [DECISION]: "# 0001. 一つめ\n", "src/a.ts": "export {}\n" },
+    { [DECISION]: "# 0001. 一つめ\n" },
+  );
   const changed = memoryRepo({ [DECISION]: "# 0001. 直した\n" }, { [DECISION]: "# 0001. 一つめ\n" });
   const added = memoryRepo({ [DECISION]: "# 0001. 一つめ\n" }, {});
 

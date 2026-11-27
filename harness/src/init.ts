@@ -3,7 +3,17 @@
 // 実行基盤のコード（ゲート・フック・評価）は、プロジェクトに写さない。autodev を呼ぶ設定と、プロジェクトのデータの置き場所だけを書く
 
 import { execFileSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { readCommonRules } from "./checks/rules.ts";
 import { renderRegion } from "./rules-region.ts";
@@ -134,7 +144,8 @@ export function initProject(opts: InitOptions): void {
       op: "create_task",
       args: {
         title: "開発基盤とダッシュボード環境を整備する",
-        description: "自律開発基盤（autodev）とダッシュボード（devboard）を使う設定を展開し、新規プロジェクトを進められる準備を行う。",
+        description:
+          "自律開発基盤（autodev）とダッシュボード（devboard）を使う設定を展開し、新規プロジェクトを進められる準備を行う。",
         priority: "high",
         milestone: "M0",
         paths: ["docs/", ".githooks/", ".github/", ".autodev/"],
@@ -143,7 +154,11 @@ export function initProject(opts: InitOptions): void {
     // "$2" は、3 番目の操作（上の create_task）が作ったタスクの ID
     {
       op: "update_task",
-      args: { id: "$2", status: "done", note: "動かした: `autodev init` → 設定・文書の展開・pnpm install・初期コミットが完了" },
+      args: {
+        id: "$2",
+        status: "done",
+        note: "動かした: `autodev init` → 設定・文書の展開・pnpm install・初期コミットが完了",
+      },
     },
   ];
   run("devboard", ["apply", JSON.stringify(initOps)]);

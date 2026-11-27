@@ -1,10 +1,6 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(pnpm install)",
-      "Bash(pnpm --filter * *)",
-      "Bash(screencapture *)"
-    ]
+    "allow": ["Bash(pnpm install)", "Bash(pnpm --filter * *)", "Bash(screencapture *)"]
   },
   "autoMode": {
     "environment": [

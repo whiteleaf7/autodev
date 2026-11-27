@@ -18,7 +18,16 @@ test("プロジェクト名と表示名は、ディレクトリ名から決ま�
   assert.equal(toPascalCase("jw-crew"), "JwCrew");
   const opts = parseInitArgs(["/tmp/my-project"]);
   assert.deepEqual([opts.name, opts.title, opts.filesOnly], ["my-project", "MyProject", false]);
-  const custom = parseInitArgs(["/tmp/dir", "--name", "jwcrew", "--title", "JwCrew", "--summary", "概要", "--files-only"]);
+  const custom = parseInitArgs([
+    "/tmp/dir",
+    "--name",
+    "jwcrew",
+    "--title",
+    "JwCrew",
+    "--summary",
+    "概要",
+    "--files-only",
+  ]);
   assert.deepEqual([custom.name, custom.title, custom.summary, custom.filesOnly], ["jwcrew", "JwCrew", "概要", true]);
   assert.throws(() => parseInitArgs(["/tmp/dir", "--name", "!bad"]), /プロジェクト名には/);
   assert.throws(() => parseInitArgs(["a", "b"]), /複数/);
@@ -27,7 +36,10 @@ test("プロジェクト名と表示名は、ディレクトリ名から決ま�
 test("雛形の {{name}} などだけを置き換え、GitHub Actions の ${{ }} はそのまま残す", () => {
   const vars = { name: "app", title: "App", summary: "概要", region: "R" };
   assert.equal(renderTemplate("{{title}} ({{name}}) {{summary}}\n{{region}}", vars), "App (app) 概要\nR");
-  assert.equal(renderTemplate("path: ${{ runner.temp }}/x {{unknown}}", vars), "path: ${{ runner.temp }}/x {{unknown}}");
+  assert.equal(
+    renderTemplate("path: ${{ runner.temp }}/x {{unknown}}", vars),
+    "path: ${{ runner.temp }}/x {{unknown}}",
+  );
 });
 
 test("雛形を書くと、autodev を呼ぶ設定と文書ができ、ゲートの速い検査がすべて通る", (t) => {
@@ -42,7 +54,10 @@ test("雛形を書くと、autodev を呼ぶ設定と文書ができ、ゲート
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeInitFiles({ targetDir: dir, name: "sample-app", title: "SampleApp", summary: "概要", filesOnly: true });
 
-  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name: string; scripts: Record<string, string> };
+  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
+    name: string;
+    scripts: Record<string, string>;
+  };
   assert.equal(pkg.name, "sample-app");
   assert.equal(pkg.scripts.check, "autodev check");
   assert.equal(readFileSync(join(dir, "CLAUDE.md"), "utf8"), "@AGENTS.md\n");
@@ -54,7 +69,11 @@ test("雛形を書くと、autodev を呼ぶ設定と文書ができ、ゲート
   const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
   assert.ok(findRegion(agents), "共通の規約を管理される区画として入れる");
   for (const rel of ["AGENTS.md", "README.md", "docs/product.md", "package.json", ".autodev/eval/public/docs.json"]) {
-    assert.doesNotMatch(readFileSync(join(dir, rel), "utf8"), /\{\{(name|title|summary|region)\}\}/, `${rel} に置き換え漏れが無い`);
+    assert.doesNotMatch(
+      readFileSync(join(dir, rel), "utf8"),
+      /\{\{(name|title|summary|region)\}\}/,
+      `${rel} に置き換え漏れが無い`,
+    );
   }
 
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
@@ -63,7 +82,10 @@ test("雛形を書くと、autodev を呼ぶ設定と文書ができ、ゲート
   assert.deepEqual(checkConventions(repo), []);
   assert.deepEqual(checkRules(repo), []);
   assert.deepEqual(checkDocs(repo, tools), []);
-  assert.deepEqual(checkRecords(repo, (files) => lintDecisionFiles(files, dir)), []);
+  assert.deepEqual(
+    checkRecords(repo, (files) => lintDecisionFiles(files, dir)),
+    [],
+  );
 });
 
 test("package.json があるディレクトリには書かない", (t) => {

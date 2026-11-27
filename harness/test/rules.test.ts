@@ -33,7 +33,10 @@ test("区画の中身が記録したハッシュと合えば通し、直接直�
   assert.deepEqual(checkRules(memoryRepo({ "AGENTS.md": withRegion(common) })), []);
   const edited = withRegion(common).replace("共通のルール", "勝手に直したルール");
   const stale = checkRules(memoryRepo({ "AGENTS.md": edited }));
-  assert.deepEqual(stale.map((p) => p.check), ["stale-common-rules"]);
+  assert.deepEqual(
+    stale.map((p) => p.check),
+    ["stale-common-rules"],
+  );
   assert.match(stale[0]?.message ?? "", /autodev rules-sync/);
   assert.ok(stale[0]?.line, "区画の行を指す");
   const noSha = "<!-- autodev:common:start -->\n本文\n<!-- autodev:common:end -->\n";

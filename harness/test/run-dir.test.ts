@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { STALE_MS, staleRunDirs } from "../src/run-dir.ts";
 
 const runDirModule = new URL("../src/run-dir.ts", import.meta.url).pathname;
-const script = (body: string) => `import { runDir } from ${JSON.stringify(runDirModule)}; const dir = runDir(); console.log(dir); ${body}`;
+const script = (body: string) =>
+  `import { runDir } from ${JSON.stringify(runDirModule)}; const dir = runDir(); console.log(dir); ${body}`;
 
 test("持ち主がいなくて、古い親ディレクトリだけを、掃除の対象にする", () => {
   const now = 10 * STALE_MS;
@@ -15,7 +16,10 @@ test("持ち主がいなくて、古い親ディレクトリだけを、掃除�
     { name: "autodev-run-111-cccccc", mtimeMs: now - 1000 }, // 持ち主がいないが、新しい
     { name: "autodev-scenario-xxxxxx", mtimeMs: 0 }, // この仕組みのものではない
   ];
-  assert.deepEqual(staleRunDirs(entries, now, (pid) => pid === 222), ["autodev-run-111-aaaaaa"]);
+  assert.deepEqual(
+    staleRunDirs(entries, now, (pid) => pid === 222),
+    ["autodev-run-111-aaaaaa"],
+  );
 });
 
 test("実行が終わると、親ディレクトリごと消える", () => {

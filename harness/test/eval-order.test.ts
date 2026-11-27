@@ -26,5 +26,11 @@ test("ゲートを回さないシナリオ（query・board）は鍵が無く、�
 
 test("同じ鍵の 2 件目以降だけをあとに回し、鍵が無いものは先に回す。どちらも元の並びを保つ", () => {
   const keys = ["a", null, "a", "b", "a", null, "b"];
-  assert.deepEqual(phasesOf(keys, (k) => k), [[0, 1, 3, 5], [2, 4, 6]]);
+  assert.deepEqual(
+    phasesOf(keys, (k) => k),
+    [
+      [0, 1, 3, 5],
+      [2, 4, 6],
+    ],
+  );
 });

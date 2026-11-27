@@ -40,8 +40,7 @@ test("DevToolsActivePort からポートとパスを読む", () => {
 });
 
 const chromeInstalled = existsSync(
-  process.env.VERIFY_CHROME ??
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  process.env.VERIFY_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 );
 
 test("ページを撮り、撮る前に入力とクリックを並べた順に行い、コンソールのエラーも返す", {

@@ -6,16 +6,21 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 const HOOK = join(import.meta.dirname, "..", "src", "hook.ts");
-const testFile = (name: string) => `import { test } from "node:test";\ntest("${name}", () => {\n  assert.ok(true);\n});\n`;
+const testFile = (name: string) =>
+  `import { test } from "node:test";\ntest("${name}", () => {\n  assert.ok(true);\n});\n`;
 
 test("commit-msg は、ステージしたテストの削除を、本文の Removed-test: の行があれば通し、無ければ止める", (t) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "autodev-hook-test-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args: string[]) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
-      cwd: dir,
-      encoding: "utf8",
-    });
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args],
+      {
+        cwd: dir,
+        encoding: "utf8",
+      },
+    );
   git("init", "-q", "-b", "main");
   mkdirSync(join(dir, "tools", "x", "test"), { recursive: true });
   mkdirSync(join(dir, "tools", "x", "src"));

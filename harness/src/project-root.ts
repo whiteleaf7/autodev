@@ -10,6 +10,7 @@ export function projectRoot(cwd: string = process.cwd()): string {
   const start = resolve(cwd);
   for (let dir = start; ; dir = dirname(dir)) {
     if (existsSync(join(dir, ".git"))) return dir;
-    if (dirname(dir) === dir) throw new Error(`${start} は git のリポジトリの中ではない。プロジェクトのディレクトリで実行する`);
+    if (dirname(dir) === dir)
+      throw new Error(`${start} は git のリポジトリの中ではない。プロジェクトのディレクトリで実行する`);
   }
 }

@@ -27,7 +27,11 @@ test("設定の無い検査は enforce で止め、observe は止めずに分け
 test("基点より mode を下げると止め、上げるのは通す", () => {
   const checksOf = (now: Record<string, string>, base: Record<string, string>) =>
     gateModes(memoryRepo(now, base)).problems.map((p) => p.check);
-  assert.deepEqual(checksOf(config({ "missing-path": "observe" }), {}), ["loosened-gate-mode"], "enforce を observe に");
+  assert.deepEqual(
+    checksOf(config({ "missing-path": "observe" }), {}),
+    ["loosened-gate-mode"],
+    "enforce を observe に",
+  );
   assert.deepEqual(
     checksOf(config({ "missing-path": "off" }), config({ "missing-path": "observe" })),
     ["loosened-gate-mode"],
