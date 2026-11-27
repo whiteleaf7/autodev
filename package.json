@@ -15,7 +15,8 @@
     "typecheck": "bun check --no-script && pnpm -r typecheck",
     "test": "node --test --test-timeout=120000 test/*.test.ts && pnpm -r test",
     "lint": "oxlint",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "format:check": "biome format"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
