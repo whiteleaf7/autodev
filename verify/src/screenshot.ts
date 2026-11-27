@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Page, waitUntil, withChrome } from "./chrome.ts";
 import { parseScreenshotArgs, type ScreenshotOptions } from "./options.ts";
+import { recordRun } from "./run-log.ts";
 
 export async function capture(page: Page, out: string): Promise<string> {
   // 描画が落ち着くのを待つ
@@ -76,8 +77,10 @@ export async function screenshot(
 if (import.meta.main) {
   try {
     const result = await screenshot(parseScreenshotArgs(process.argv.slice(2)));
+    recordRun("screenshot", 0, [result.out, ...(result.later ? [result.later] : [])]);
     console.log(JSON.stringify(result, null, 2));
   } catch (error) {
+    recordRun("screenshot", 1, []);
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   }

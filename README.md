@@ -49,6 +49,10 @@ autodev を使うプロジェクトには、実行基盤のコードは置かな
 - `AGENTS.md` の共通の規約の区画: `autodev rules-sync` が作る。区画の外が、プロジェクト固有の記述
 - CI: autodev を取って入れてから、`autodev check` を回す（`.github/workflows/check.yml` で、このリポジトリを `git clone` して、`pnpm install` と `pnpm run link-bin`）
 
+## 実行の記録
+
+`autodev screenshot` は、実行のたびに記録（道具の名前・引数・ブランチ・HEAD・コミットしていない変更も含めた作業ツリーのハッシュ・終了コード・撮った画像）を `<git の共通のディレクトリ>/autodev/runs.jsonl` に 1 行ずつ足す（`AUTODEV_RUN_LOG` で置き場所を変えられる）。プロジェクトの検証の道具も `verify/src/run-log.ts` の `recordRun` で同じ記録を残せる。devboard は、done のメモの「動かした: `コマンド` → 結果」の行を、この記録と照らす。
+
 ## verify を、ほかのプロジェクトのテストから使う
 
 Chrome を操作する補助ライブラリ（`verify/src/chrome.ts` の `withChrome`、`verify/src/screenshot.ts` の `capture` など）は、git 依存として、ほかのプロジェクトのテストから使える。
