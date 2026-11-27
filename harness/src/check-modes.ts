@@ -16,11 +16,6 @@ export const GATE_CONFIG_FILE = ".autodev/gate.json";
 
 // autodev が既定を enforce 以外にしている検査。新しい検査はここに observe で足し、enforce にするときに消す
 export const DEFAULT_MODES: Defaults = {
-  // T-268: 変更が、自分を判定する仕組みを外す・コミットのゲートを通らずに入る
-  "loosened-since-base": "observe",
-  "loosened-ci": "observe",
-  "neutered-hook": "observe",
-  "unhidden-path": "observe",
   // T-329: ゲートを回す流れの設定（.autodev/workflow.json）を緩める・崩す
   "loosened-workflow": "observe",
   "broken-workflow-config": "observe",

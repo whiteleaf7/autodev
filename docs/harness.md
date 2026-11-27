@@ -20,8 +20,8 @@ AI が自律して開発を回すための仕組み（ゲート、記録、次�
 | 記録 | 形式の崩れた決定記録（形式の決まりは devboard が持ち、`devboard lint-decisions` に渡して調べる。決定記録が基点〈land では取り込み先も〉と変わっていなければ、呼ばない。タスクの決まりは、ボードに書く時点で devboard が断る） | `harness/src/checks/records.ts` |
 | ドキュメント | 存在しないスクリプト・パス・決定記録・MCP ツールへの言及、設定が指す先の欠け。MCP ツールの名前は、`devboard tools` が返す登録済みの名前と照らす | `harness/src/checks/docs.ts` |
 | 共通の規約 | AGENTS.md の共通の規約の区画の中身が、始まりの行に記録したハッシュと合うか（区画が無い AGENTS.md は見ない。CI でも動く）。autodev の最新の共通の規約と区画が違うときは、案内だけを出して止めない。区画は直接直さず、`autodev rules-sync` で更新する | `harness/src/checks/rules.ts` |
-| 自分を判定する仕組み | CI（`.github/workflows/`）からゲートを回す行を消す・`continue-on-error: true` を足す（`loosened-ci`）、`.githooks/` のフックから `autodev hook` の呼び出しを消す（`neutered-hook`）、`.devboard.json` の `hiddenPaths` から基点にあったパスを外す（`unhidden-path`）。`.autodev/workflow.json` の項目を基点より緩める（`loosened-workflow`）・崩す（`broken-workflow-config`）。変更が、自分を判定する仕組みを同じ変更で外せないようにするため（T-268）。いまは observe | `harness/src/checks/self-guard.ts` |
-| 取り込み先との差 | `--base <rev>`（land は `origin/main`）を渡したとき、HEAD と比べても出ず、`<rev>` と比べると出る緩め（`loosened-since-base`。もとの検査の名前を `[...]` で添える）。コミットのフックを `--no-verify` などで通らずに入った緩めを拾う。テストの減りは、範囲のどれかのコミットの本文の `Removed-test:` の行で通す。いまは observe | `harness/src/checks/since-base.ts` |
+| 自分を判定する仕組み | CI（`.github/workflows/`）からゲートを回す行を消す・`continue-on-error: true` を足す（`loosened-ci`）、`.githooks/` のフックから `autodev hook` の呼び出しを消す（`neutered-hook`）、`.devboard.json` の `hiddenPaths` から基点にあったパスを外す（`unhidden-path`）。`.autodev/workflow.json` の項目を基点より緩める（`loosened-workflow`）・崩す（`broken-workflow-config`）。変更が、自分を判定する仕組みを同じ変更で外せないようにするため（T-268）。`loosened-workflow` と `broken-workflow-config` はいまは observe | `harness/src/checks/self-guard.ts` |
+| 取り込み先との差 | `--base <rev>`（land は `origin/main`）を渡したとき、HEAD と比べても出ず、`<rev>` と比べると出る緩め（`loosened-since-base`。もとの検査の名前を `[...]` で添える）。コミットのフックを `--no-verify` などで通らずに入った緩めを拾う。テストの減りは、範囲のどれかのコミットの本文の `Removed-test:` の行で、ほかの緩めは、そのファイルの `Loosened: <ファイル> -- <理由と決定記録>` の行で通す。もとの検査が enforce でないもの（observe・off）は、コミットでも止めていないので、もとの検査の名前のまま、その mode に従う | `harness/src/checks/since-base.ts` |
 | 検査の mode | `.autodev/gate.json` の崩れ、検査の mode を基点より下げる変更（enforce → observe・off、observe → off。既定が observe の検査を enforce に上げた設定を消すのも含む）。この 2 つの検査の mode は、設定では変えられない | `harness/src/check-modes.ts` |
 | lint | 待っていない Promise、`any`、理由の無い空の catch・空の関数、使っていない変数、import の循環（型だけの import も数える）、oxlint の correctness のルール | `pnpm lint`（oxlint と oxlint-tsgolint。設定は `.oxlintrc.json`） |
 | 型と振る舞い | 型エラー、テストの失敗 | `pnpm typecheck`、`pnpm test` |
@@ -39,7 +39,7 @@ AI が自律して開発を回すための仕組み（ゲート、記録、次�
 - 振る舞いを変えるタスク（`paths` か、`Task:` の行でそのタスクを指したコミットが変えたファイルに、`docs/` と `.md` 以外があるもの）を AI が `done` にするときは、どれかのメモに「動かした: `コマンド` → 結果」の行が要る。コマンドがテスト・型チェック・lint・ビルドだけなら断る（devboard の `src/rules.ts` の `closingProblems`）。コミットも見るのは、`paths` を書かずに閉じて決まりを抜けられないようにするため。コミットはすべてのブランチから探すので、取り込む前の worktree のコミットも数える。done にする瞬間だけを見るので、この決まりの前に閉じたタスクは `problems` に出ない。書き方と手段は `docs/verification.md` の「done にするときに残すもの」
 - 検査を足す・変えるときは、止める例と通す例を `.autodev/eval/public/` に足し、`harness/test/` にテストを書く。新しい検査は observe で始める（下の「検査の mode」）
 - テストの削除（件数の減り）は、手での `autodev check` では止める。コミットのときは、pre-commit のゲートが止めずに commit-msg へ回し、commit-msg が index と基点を比べて、件数の減ったファイルごとに本文の `Removed-test: <ファイル> -- <理由>` の行を求める。行がそろえば通す。不安定で原因を直せないテストを、回し直しや skip で残さずに消せるようにするため（`--no-verify` も決定記録も要らない）。skip とアサーションを抜く変更は、理由があっても止める。対象のコードごと消したテストは、いままでどおり数えない
-- どうしても通せない正当な変更（上の行で通せないもの）は、理由を決定記録に残したうえで `git commit --no-verify` を使う
+- どうしても通せない正当な変更（上の行で通せないもの）は、理由を決定記録に残したうえで `git commit --no-verify` を使う。そのコミットの本文に、緩めたファイルごとに `Loosened: <ファイル> -- <理由と決定記録>` の行を書く。land のゲートが取り込み先と比べ直したとき（`loosened-since-base`）に、この行で通す
 
 ### 検査の mode（off / observe / enforce）
 

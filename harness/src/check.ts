@@ -8,7 +8,7 @@
 import { projectRoot } from "./project-root.ts";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { gateModes, splitByMode } from "./check-modes.ts";
+import { type GateModes, gateModes, splitByMode } from "./check-modes.ts";
 import { checkConventions } from "./checks/conventions.ts";
 import { checkDocs } from "./checks/docs.ts";
 import { checkGate, REMOVED_TEST } from "./checks/gate.ts";
@@ -48,8 +48,8 @@ function baseChecks(repo: Repo, staged: boolean): Problem[] {
   ];
 }
 
-// 取り込み先と比べて初めて出る問題。テストの減りは、範囲のコミットの本文の理由の行で通す
-function targetChecks(repo: Repo, target: Target, atHead: Problem[]): Problem[] {
+// 取り込み先と比べて初めて出る問題。テストの減りと緩めは、範囲のコミットの本文の理由の行で通す
+function targetChecks(repo: Repo, target: Target, atHead: Problem[], modeOf: GateModes["modeOf"]): Problem[] {
   const onTarget: Repo = { ...repo, base: target.tree };
   const found = [
     ...gateModes(onTarget).problems,
@@ -57,7 +57,7 @@ function targetChecks(repo: Repo, target: Target, atHead: Problem[]): Problem[] 
     ...unexplainedRemovals(onTarget, target.messages),
     ...checkSelfGuards(onTarget),
   ];
-  return sinceBase(atHead, found, target.rev);
+  return sinceBase(atHead, found, target.rev, modeOf, target.messages);
 }
 
 // 終了コードを返す。lint と型チェックは、互いに関係しないので並列に回し、出力は lint、型チェックの順に表示する。テストは、そのあと。
@@ -89,7 +89,7 @@ async function runGate(
     return splitByMode(
       [
         ...atHead,
-        ...(target ? targetChecks(repo, target, atHead) : []),
+        ...(target ? targetChecks(repo, target, atHead, modes.modeOf) : []),
         ...checkConventions(repo),
         ...checkRecords(repo, (files) => lintDecisionFiles(files, dir), [repo.base, target?.tree ?? null]),
         ...checkDocs(repo, requireToolNames(dir)),

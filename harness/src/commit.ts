@@ -53,3 +53,9 @@ export function unexplainedRemovedTests(message: string, files: string[]): strin
   const explained = new Set(lines.flatMap((line) => REMOVED_TEST_LINE.exec(line)?.[1] ?? []));
   return files.filter((file) => !explained.has(file));
 }
+
+// 「Loosened: <ファイル> -- <理由>」。コミットのゲートを --no-verify で通した正当な緩めを、取り込みのゲートで通すための行。理由の無い行は数えない
+const LOOSENED_LINE = /^Loosened:\s*(\S+)\s+--\s*\S/i;
+
+export const explainedLoosenings = (message: string): string[] =>
+  bodyLines(message).flatMap((line) => LOOSENED_LINE.exec(line)?.[1] ?? []);

@@ -11,17 +11,33 @@ const CHECK = join(import.meta.dirname, "..", "src", "check.ts");
 
 const problem = (check: string, message = "m"): Problem => ({ check, file: "a.ts", message });
 
+const enforceAll = () => "enforce" as const;
+
 test("取り込み先と比べて初めて出る問題だけを、もとの検査の名前を添えて loosened-since-base にする", () => {
   const found = sinceBase(
     [problem("skipped-test")],
     [problem("skipped-test"), problem("neutered-script")],
     "origin/main",
+    enforceAll,
+    [],
   );
   assert.deepEqual(
     found.map((p) => p.check),
     [LOOSENED_SINCE_BASE],
   );
   assert.match(found[0]?.message ?? "", /^\[neutered-script\] m（origin\/main からの変更/);
+});
+
+// T-289: observe の検査は、コミットのゲートでも止めていない。取り込みのゲートで、止める検査に上げない
+test("もとの検査が enforce でない問題は、もとの検査の名前のまま返す", () => {
+  const found = sinceBase([], [problem("loosened-workflow")], "origin/main", () => "observe", []);
+  assert.deepEqual(found, [problem("loosened-workflow")]);
+});
+
+test("範囲のどれかのコミットに、そのファイルの「Loosened:」の行があれば通す", () => {
+  const atBase = [problem("neutered-hook")];
+  assert.equal(sinceBase([], atBase, "origin/main", enforceAll, ["chore: a", "Loosened: a.ts"]).length, 1);
+  assert.deepEqual(sinceBase([], atBase, "origin/main", enforceAll, ["chore: a\n\nLoosened: a.ts -- D-0001"]), []);
 });
 
 const twoTests = `test("a", () => {\n  assert.equal(1, 1);\n});\ntest("b", () => {\n  assert.equal(2, 2);\n});\n`;
@@ -65,11 +81,11 @@ test("--base を渡すと、フックを通らずにコミットしたテスト�
   git("commit", "-q", "--no-verify", "-am", "test: drop b");
 
   const { AUTODEV_ROOT: _, ...env } = process.env;
-  const check = (args: string[], extra: NodeJS.ProcessEnv = {}) =>
+  const check = (args: string[]) =>
     spawnSync(process.execPath, [CHECK, ...args], {
       cwd: repo,
       encoding: "utf8",
-      env: { ...env, AUTODEV_NO_CACHE: "1", ...extra },
+      env: { ...env, AUTODEV_NO_CACHE: "1" },
       timeout: 60_000,
     });
   const output = (r: ReturnType<typeof check>) => `${r.stdout}${r.stderr}`;
@@ -78,11 +94,7 @@ test("--base を渡すと、フックを通らずにコミットしたテスト�
   assert.equal(atHead.status, 0, output(atHead));
   assert.doesNotMatch(output(atHead), /loosened-since-base/);
 
-  const observed = check(["--base", "main"]);
-  assert.equal(observed.status, 0, "observe の間は止めない");
-  assert.match(observed.stdout, /記録だけ（observe）: packages\/x\/: \[loosened-since-base\] \[removed-test\]/);
-
-  const enforced = check(["--base", "main"], { AUTODEV_ENFORCE_DEFAULTS: "1" });
+  const enforced = check(["--base", "main"]);
   assert.equal(enforced.status, 1);
   assert.match(enforced.stderr, /\[loosened-since-base\] \[removed-test\]/);
 
