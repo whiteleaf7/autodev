@@ -1,6 +1,6 @@
 // ヘッドレスの Chrome を使い捨てのプロファイルで起動し、DevTools Protocol でページを操作する。
 // 画面の撮影（screenshot.ts）と、通知の確認（push.ts）が使う
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -49,7 +49,7 @@ class Cdp {
     });
   }
 
-  static async connect(url: string, timeoutMs: number, replyTimeoutMs: number): Promise<Cdp> {
+  static async connect(url: string, timeoutMs: number): Promise<Cdp> {
     const socket = new WebSocket(url);
     await new Promise((resolve, reject) => {
       const timer = setTimeout(
@@ -76,7 +76,7 @@ class Cdp {
       socket.close();
       throw error;
     });
-    return new Cdp(socket, replyTimeoutMs);
+    return new Cdp(socket, timeoutMs);
   }
 
   send<T>(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<T> {
@@ -108,14 +108,28 @@ class Cdp {
   }
 }
 
-async function waitForFile(path: string, timeoutMs: number): Promise<string> {
-  const deadline = Date.now() + timeoutMs;
+// 起動の待ちは、段の上限（timeoutMs）と分ける。起動にかかる時間は機械の負荷しだいで、
+// 段の上限に収まるとは限らない（T-287・T-348）。起動できない Chrome は終わるので、それを見て待ちを止める。
+// この上限は、終わりもせず書きもしない Chrome で固まらないためだけのもの
+const LAUNCH_TIMEOUT_MS = 120_000;
+
+async function waitForDevToolsActivePort(chrome: ChildProcess, path: string): Promise<string> {
+  const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
+  let failure: string | null = null;
+  chrome.once("error", (error) => {
+    failure = error.message;
+  });
+  chrome.once("exit", (code, signal) => {
+    failure = `終了した（${signal ?? `終了コード ${code}`}）`;
+  });
   while (Date.now() < deadline) {
     const text = await readFile(path, "utf8").catch(() => "");
     if (text.includes("\n")) return text;
+    if (failure !== null) break;
     await sleep(50);
   }
-  throw new Error(`Chrome が起動しない（${chromePath}）。VERIFY_CHROME で場所を指定できる`);
+  const reason = failure ?? `${LAUNCH_TIMEOUT_MS}ms 待っても DevToolsActivePort を書かない`;
+  throw new Error(`Chrome が起動しない（${chromePath}）: ${reason}。VERIFY_CHROME で場所を指定できる`);
 }
 
 export async function waitUntil(check: () => Promise<boolean>, timeoutMs: number, what: string): Promise<void> {
@@ -158,13 +172,8 @@ export type Browser = {
 };
 
 // Chrome を起動して use に渡し、終わったら Chrome とプロファイルを片付ける。
-// timeoutMs は起動・接続・返事・要素の出現のそれぞれの上限。返事の上限だけを短くするときは replyTimeoutMs で分ける。
-// 起動は機械の負荷で遅れるので、短い上限を起動にも使うと、返事を待つ前に起動の待ちで落ちる（T-287）
-export async function withChrome<T>(
-  timeoutMs: number,
-  use: (browser: Browser) => Promise<T>,
-  { replyTimeoutMs = timeoutMs }: { replyTimeoutMs?: number } = {},
-): Promise<T> {
+// timeoutMs は接続・返事・要素の出現のそれぞれの上限。起動の待ちは別（LAUNCH_TIMEOUT_MS）
+export async function withChrome<T>(timeoutMs: number, use: (browser: Browser) => Promise<T>): Promise<T> {
   const profile = await mkdtemp(join(tmpdir(), "autodev-chrome-"));
   const chrome = spawn(
     chromePath,
@@ -180,9 +189,9 @@ export async function withChrome<T>(
   );
   try {
     const { port, browserPath } = parseDevToolsActivePort(
-      await waitForFile(join(profile, "DevToolsActivePort"), timeoutMs),
+      await waitForDevToolsActivePort(chrome, join(profile, "DevToolsActivePort")),
     );
-    const cdp = await Cdp.connect(`ws://127.0.0.1:${port}${browserPath}`, timeoutMs, replyTimeoutMs);
+    const cdp = await Cdp.connect(`ws://127.0.0.1:${port}${browserPath}`, timeoutMs);
     try {
       return await use({
         grant: async (origin, permissions) => {

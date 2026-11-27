@@ -16,17 +16,28 @@ async function elapsedOf(run: () => Promise<unknown>): Promise<{ ms: number; err
 }
 
 test("CDP が答えないと、メソッド名を添えて上限で失敗にする", async () => {
-  // 負荷の高い機械では Chrome の起動が返事の上限より遅れる。起動が遅くても、返事の上限で失敗にすること（T-287）
+  // 負荷の高い機械では Chrome の起動が返事の上限より遅れる。起動が遅くても、返事の上限で失敗にすること（T-287・T-348）
   process.env.FAKE_CHROME_START_DELAY_MS = "1000";
   try {
     const { ms, error } = await elapsedOf(() =>
-      withChrome(30_000, (browser) => browser.grant("http://127.0.0.1", ["notifications"]), { replyTimeoutMs: 500 }),
+      withChrome(500, (browser) => browser.grant("http://127.0.0.1", ["notifications"])),
     );
     assert.match(String(error), /Browser\.grantPermissions に 500ms 経っても返事が来ない/);
     // 上限（500ms）を、負荷の高い機械でも数十秒は超えないこと。固まって返らないことだけを、はっきり区別できればよい
     assert.ok(ms < 20_000, `${ms}ms かかった`);
   } finally {
     delete process.env.FAKE_CHROME_START_DELAY_MS;
+  }
+});
+
+test("起動の途中で終わった Chrome は、上限を待たずに終わり方を添えて失敗にする", async () => {
+  process.env.FAKE_CHROME_EXIT_CODE = "3";
+  try {
+    const { ms, error } = await elapsedOf(() => withChrome(30_000, async () => "done"));
+    assert.match(String(error), /Chrome が起動しない（.*）: 終了した（終了コード 3）/);
+    assert.ok(ms < 20_000, `${ms}ms かかった（上限を待たない）`);
+  } finally {
+    delete process.env.FAKE_CHROME_EXIT_CODE;
   }
 });
 

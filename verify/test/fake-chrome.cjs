@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // withChrome のテスト用の偽の Chrome（VERIFY_CHROME で差し替える）。
 // DevTools の WebSocket は接続を受けるだけで、要求には答えない
+//   FAKE_CHROME_EXIT_CODE=<code>: DevToolsActivePort を書かずに、その終了コードで終わる
 //   FAKE_CHROME_DROP=1: 要求が来たら接続を切る
 //   FAKE_CHROME_IGNORE_SIGTERM=1: SIGTERM を無視する
 //   FAKE_CHROME_START_DELAY_MS=<ms>: 起動の遅い Chrome として、DevToolsActivePort を書くのを遅らせる
@@ -10,6 +11,7 @@ const { writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const profile = (process.argv.find((arg) => arg.startsWith("--user-data-dir=")) ?? "").slice("--user-data-dir=".length);
+if (process.env.FAKE_CHROME_EXIT_CODE) process.exit(Number(process.env.FAKE_CHROME_EXIT_CODE));
 if (process.env.FAKE_CHROME_IGNORE_SIGTERM) process.on("SIGTERM", () => {});
 
 const server = createServer();

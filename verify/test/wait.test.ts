@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 import { waitFor } from "../src/wait.ts";
 
 test("確かめる途中で投げても、期限までは続けて、真になった値を返す", async () => {
@@ -47,4 +48,24 @@ test("最後の確かめが失敗でなければ、前の失敗は添えない",
     ),
     (error: unknown) => error instanceof Error && error.message === "ならない（0.05 秒待った）",
   );
+});
+
+test("確かめが期限をまたいでも、期限を過ぎてからもう一度確かめて決める", async () => {
+  // 負荷の高い機械で、期限の前の確かめが 1 回しか回らなかったときと同じ形（T-348）
+  let calls = 0;
+  const value = await waitFor(
+    "ならない",
+    50,
+    async () => {
+      calls += 1;
+      if (calls === 1) {
+        await sleep(100);
+        throw new Error("遅い失敗");
+      }
+      return "ready";
+    },
+    1,
+  );
+  assert.equal(value, "ready");
+  assert.equal(calls, 2);
 });
