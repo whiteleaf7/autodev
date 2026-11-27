@@ -211,6 +211,25 @@ function scriptsOf(tree: Tree | null, file: string): Record<string, string> {
   return Object.fromEntries(Object.entries(section).filter((e): e is [string, string] => typeof e[1] === "string"));
 }
 
+const RECURSIVE_TYPECHECK_TOKENS = new Set(["pnpm", "-r", "--recursive", "run", "typecheck"]);
+const ROOT_BUN_CHECK = /^\s*bun check(\s+--no-script)?\s+\.\s*$/;
+
+// ルートの bun check . は、追跡されるディレクトリの tsconfig.json をすべて見つけて、それぞれの include どおりに検査する。
+// 各パッケージの typecheck が、自分の tsconfig.json をそのまま検査するだけなら、ルートの 1 回はその合計を覆う
+function rootBunCheckCoversPackages(repo: Repo): boolean {
+  const packages = packageDirs(repo)
+    .filter(Boolean)
+    .map((dir) => ({ dir, typecheck: scriptsOf(repo, `${dir}/package.json`).typecheck }))
+    .filter((p): p is { dir: string; typecheck: string } => p.typecheck !== undefined);
+  return (
+    packages.length > 0 &&
+    packages.every(
+      ({ dir, typecheck }) =>
+        normalizeScript(typecheck).trim() === "tsc --noEmit" && repo.files.includes(`${dir}/tsconfig.json`),
+    )
+  );
+}
+
 function scripts(repo: Repo): Problem[] {
   const problems: Problem[] = [];
   for (const dir of packageDirs(repo)) {
@@ -240,7 +259,13 @@ function scripts(repo: Repo): Problem[] {
       const dropped = normalizeScript(before[name] ?? "")
         .split(/\s+/)
         .filter((token) => token && !tokens.includes(token) && !moved(token));
-      if (dropped.length) add(`スクリプト ${name} から ${dropped.join(" ")} が消えている`);
+      const replacedByRootBunCheck =
+        !dir &&
+        name === "typecheck" &&
+        ROOT_BUN_CHECK.test(script) &&
+        dropped.every((token) => RECURSIVE_TYPECHECK_TOKENS.has(token)) &&
+        rootBunCheckCoversPackages(repo);
+      if (dropped.length && !replacedByRootBunCheck) add(`スクリプト ${name} から ${dropped.join(" ")} が消えている`);
     }
   }
   return problems;

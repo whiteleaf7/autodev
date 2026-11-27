@@ -310,6 +310,61 @@ test("tsc を bun check に替えるのは通し、型検査が動かない書�
   );
 });
 
+test("ルートの typecheck を bun check . 1 回に替えるのは、各パッケージの typecheck を覆うときだけ通す", () => {
+  const root = (typecheck: string) => `{"scripts":{"typecheck":${JSON.stringify(typecheck)},"check":"autodev check"}}`;
+  const pkg = (typecheck: string) => `{"scripts":{"typecheck":${JSON.stringify(typecheck)}}}`;
+  const tsconfig = JSON.stringify({
+    compilerOptions: {
+      strict: true,
+      noUncheckedIndexedAccess: true,
+      erasableSyntaxOnly: true,
+      verbatimModuleSyntax: true,
+    },
+  });
+  const packages = {
+    "apps/web/package.json": pkg("bun check"),
+    "apps/web/tsconfig.json": tsconfig,
+    "tools/x/package.json": pkg("tsc --noEmit"),
+    "tools/x/tsconfig.json": tsconfig,
+  };
+  const base = { ...packages, "package.json": root("pnpm -r typecheck") };
+  assert.deepEqual(checksOf({ ...packages, "package.json": root("bun check --no-script .") }, base), []);
+  assert.deepEqual(
+    checksOf({ ...packages, "package.json": root("bun check .") }, base),
+    ["neutered-script"],
+    "check スクリプトのあるルートで --no-script が無い",
+  );
+  assert.deepEqual(
+    checksOf({ ...packages, "package.json": root("bun check --no-script apps") }, base),
+    ["neutered-script"],
+    "一部のディレクトリだけを検査する",
+  );
+  const custom = { ...packages, "tools/x/package.json": pkg("tsc --noEmit -p tsconfig.build.json") };
+  assert.deepEqual(
+    checksOf(
+      { ...custom, "package.json": root("bun check --no-script .") },
+      { ...custom, "package.json": root("pnpm -r typecheck") },
+    ),
+    ["neutered-script"],
+    "ルートの bun check が覆わない typecheck を持つパッケージがある",
+  );
+  const { "tools/x/tsconfig.json": _removed, ...withoutTsconfig } = packages;
+  assert.deepEqual(
+    checksOf(
+      { ...withoutTsconfig, "package.json": root("bun check --no-script .") },
+      { ...withoutTsconfig, "package.json": root("pnpm -r typecheck") },
+    ),
+    ["neutered-script"],
+    "tsconfig.json の無いパッケージは、ルートの bun check が見つけない",
+  );
+  const withExtra = { ...packages, "package.json": root("pnpm -r typecheck && tsc -p tools/extra") };
+  assert.deepEqual(
+    checksOf({ ...packages, "package.json": root("bun check --no-script .") }, withExtra),
+    ["neutered-script"],
+    "pnpm -r typecheck のほかに消えたものがある",
+  );
+});
+
 test("lint の設定で新しく off にするルールは、同じ行か直前の行に // で理由があれば通す", () => {
   const file = ".oxlintrc.json";
   const lines = (rule: string) =>

@@ -33,6 +33,7 @@ AI が自律して開発を回すための仕組み（ゲート、記録、次�
 - 検査は、いまの姿と基点（HEAD）を比べる。いまの姿は、`autodev check` では作業ツリー、コミットのとき（pre-commit が実行する `autodev check --staged`）は index（コミットされる中身）。テストの件数や、tsconfig と `.oxlintrc.json` の検査項目が基点より減ると止める
 - `autodev check --base <rev>` は、HEAD に加えて `<rev>` とも比べる。land は、rebase のあとのきれいな作業ツリー（＝HEAD）を検査するので、HEAD と比べるだけでは何も比べられない。そこで `--base origin/main` を渡し、ブランチ全体の変更を取り込み先と比べる（上の表の「取り込み先との差」）
 - 型チェックを `tsc --noEmit` から `bun check` に替えるのは、緩めではない（同じエラーを出す）。ただし package.json に `check` スクリプトがあると、`bun check` は型検査をせずそちらを動かすので、`--no-script` が無いものは止める（`harness/src/checks/gate.ts`）
+- ルートの `typecheck` を `pnpm -r typecheck` から `bun check --no-script .` 1 回に替えるのは、緩めではない（ルートの `bun check .` は追跡されるディレクトリの tsconfig.json をすべて見つけて検査する）。ただし、`typecheck` を持つパッケージがすべて、自分の tsconfig.json を持ち、`typecheck` が `bun check` か `tsc --noEmit` だけ（ルートの 1 回が覆う形）のときに限る。ほかに消えたものがあれば止める
 - `.oxlintrc.json` に新しく `off` を足すときは、同じ行の後ろか、上の行に `// 理由` を書く（`.oxlintrc.json` は JSONC なのでコメントが書ける。続けて並ぶ `off` には、上の 1 つのコメントがかかる。インラインの除外と同じで、理由が無いと止める）。カテゴリで有効なだけのルールは `rules` に名前が無く、基点で有効だったかを名前では決められないので、理由を求める形にしている。基点で有効だったルールを `off` や `warn` にするのは、理由があっても止める
 - lint の指摘は直す。意図したものだけ、`// oxlint-disable-next-line <ルール> -- 理由` で行ごとに外す（理由が無いものと、ファイルごとの除外はゲートが止める）
 - タスク・教訓・マイルストーンは git の外の SQLite にある。書き込みが決まり（メモの無い done・cancelled・blocked、AI のタスクの review、子が残る親の done、切れた親・依存・マイルストーン、循環）に新しく反するなら、store が書かずに断る。ボードに書くのは AI だけ（ダッシュボードは読み取り専用。）で、もとからある問題（以前に画面から書かれたものなど）は断らず、`get_overview` の `problems` に出る
