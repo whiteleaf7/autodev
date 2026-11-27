@@ -10,6 +10,7 @@ const COMMANDS = {
   prune: { script: "harness/src/prune.ts", summary: "取り込み済みの作業用 worktree を片付ける" },
   eval: { script: "harness/src/eval.ts", summary: "ハーネスの評価（--set public | heldout、--family、--validate、--record）" },
   mutate: { script: "harness/src/mutate.ts", summary: "変異テスト（テストの抜けを探す）" },
+  orchestration: { script: "harness/src/orchestration.ts", summary: "司令塔の手順（まとめて頼まれたとき・並行で進めるとき）を出す" },
   "rules-sync": { script: "harness/src/rules-sync.ts", summary: "AGENTS.md の共通の規約の区画を、共通の規約の本文で作り直す" },
   "stop-hook": { script: "harness/src/stop-hook.ts", summary: "エージェントの Stop フックの本体（確認を頼む返答を差し戻す）" },
   "roborev-doctor": { script: "harness/src/roborev-doctor.ts", summary: "roborev の状態を調べて、問題があれば知らせる" },

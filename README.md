@@ -32,6 +32,7 @@ AI 自律開発の実行基盤。コミット前のゲート（`autodev check`�
 | `autodev prune`          | 取り込み済みの作業用 worktree を片付ける                                   |
 | `autodev eval`           | ハーネスの評価（`--set public` か `heldout`、`--family`、`--validate`、`--record`） |
 | `autodev mutate`         | 変異テスト                                                                 |
+| `autodev orchestration`  | 司令塔の手順（まとめて頼まれたとき・並行で進めるとき）を出す（`harness/rules/orchestration.md`が正本）。作業者の文脈を小さく保つため、AGENTS.md には置かない |
 | `autodev rules-sync`     | AGENTS.md の共通の規約の区画を、autodev の最新の共通の規約で作り直す（`harness/rules/common.md`が正本） |
 | `autodev stop-hook`      | エージェントの Stop フックの本体                                           |
 | `autodev roborev-doctor` | roborev の状態を調べる                                                     |
